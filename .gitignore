@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.game-team/
+docs/
+games/
+artifacts/

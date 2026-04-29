@@ -1,0 +1,25 @@
+{
+  "name": "ai-game-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "game-team": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "test": "npm run build && node --test \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@openai/agents": "0.8.5",
+    "dotenv": "17.4.2",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "25.6.0",
+    "tsx": "4.21.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,83 @@
+import { Agent } from '@openai/agents';
+import {
+  BrainstormOutput,
+  ImplementTaskOutput,
+  PlanTaskOutput,
+  ReviewFeedbackOutput,
+  TestBuildAgentOutput,
+  WriteGddOutput,
+} from './schemas.js';
+import type { TemplateName } from './types.js';
+
+const sharedInstructions = `
+You are building a local AI Game Team MVP for small Cocos Creator 2D mini-games.
+The user is the producer and final acceptor. Keep scope small, playable, and verifiable.
+Target the first reliable loop: idea -> direction -> GDD -> tasks -> code -> build -> acceptance -> review.
+Return only structured data matching the requested output schema.
+Do not propose a web console, cloud service, permanent multi-agent organization, or broad studio platform.
+`.trim();
+
+export function createTemplateAgent(template: TemplateName, model: string): Agent<any, any> {
+  switch (template) {
+    case 'brainstorm':
+      return new Agent({
+        name: 'brainstorm',
+        model,
+        instructions: `${sharedInstructions}
+
+Generate 3-5 game directions. Each direction must evaluate MVP size, complex dependencies, two-day playability, WeChat Mini Game constraints, the core acceptance action, and largest technical risk.
+`,
+        outputType: BrainstormOutput,
+      });
+    case 'write-gdd':
+      return new Agent({
+        name: 'write-gdd',
+        model,
+        instructions: `${sharedInstructions}
+
+Write the selected direction into a minimal GDD plus acceptance notes, asset notes, and decision notes. Include explicit scope cuts.
+`,
+        outputType: WriteGddOutput,
+      });
+    case 'plan-task':
+      return new Agent({
+        name: 'plan-task',
+        model,
+        instructions: `${sharedInstructions}
+
+Split the GDD into a short, executable task list. Prefer tasks that can be implemented and checked independently. Use task IDs like T-001.
+`,
+        outputType: PlanTaskOutput,
+      });
+    case 'implement-task':
+      return new Agent({
+        name: 'implement-task',
+        model,
+        instructions: `${sharedInstructions}
+
+Implement only the requested task through controlled file changes. You may write or append files only under docs/<project-id>, games/<project-id>, artifacts/<project-id>, or .game-team. Return concise risks and checks to run.
+`,
+        outputType: ImplementTaskOutput,
+      });
+    case 'test-build':
+      return new Agent({
+        name: 'test-build',
+        model,
+        instructions: `${sharedInstructions}
+
+Summarize build and smoke-test results. Automatic checks are fast feedback; WeChat DevTools and real-device play remain manual final acceptance.
+`,
+        outputType: TestBuildAgentOutput,
+      });
+    case 'review-feedback':
+      return new Agent({
+        name: 'review-feedback',
+        model,
+        instructions: `${sharedInstructions}
+
+Convert human playtest feedback into actionable tasks. Say whether the GDD is affected and whether retesting is needed.
+`,
+        outputType: ReviewFeedbackOutput,
+      });
+  }
+}
