@@ -59,7 +59,7 @@ export class DocumentStore {
 
   async updateTaskStatus(taskId: string, status: string): Promise<string> {
     const taskLine = new RegExp(
-      `^(\\s*-\\s+(?:\\[[ xX]\\]\\s+)?)${escapeRegExp(taskId)}(?=\\s|$)`,
+      `^(\\s*-\\s+\\[[ xX]\\]\\s+)${escapeRegExp(taskId)}(?=\\s|$)`,
     );
     const tasks = await this.readDoc('TASKS.md');
     const lines = tasks.split('\n').map((line) => {
@@ -72,6 +72,17 @@ export class DocumentStore {
       return `${line} (status: ${status})`;
     });
     return this.writeDoc('TASKS.md', lines.join('\n'));
+  }
+
+  async findNextTaskId(): Promise<string | undefined> {
+    const tasks = await this.readDoc('TASKS.md');
+    for (const line of tasks.split('\n')) {
+      const match = line.match(/^\s*-\s+\[\s\]\s+(T-[A-Za-z0-9-]+)(?=\s|$)/);
+      if (match?.[1] && !/\bstatus:\s*(done|blocked)\b/i.test(line)) {
+        return match[1];
+      }
+    }
+    return undefined;
   }
 }
 

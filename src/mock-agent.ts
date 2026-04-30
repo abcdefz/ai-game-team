@@ -184,5 +184,28 @@ Current task: ${input.taskId ?? 'unknown'}
         recommendedNextTaskId: 'T-FEEDBACK-001',
         nextCommand: 'game-team implement T-FEEDBACK-001',
       };
+    case 'diagnose-failure': {
+      const errors = input.report?.bugs ?? [];
+      const needsHuman = errors.some((error) =>
+        /No Cocos build command|No web smoke test command|No screenshot-capable|No package size command|build directory/i.test(
+          error,
+        ),
+      );
+      return {
+        category: needsHuman ? 'build_config' : 'code',
+        rootCause: needsHuman
+          ? '当前失败来自本地构建、smoke test、截图或包体检查配置缺失，需要先配置工程命令。'
+          : '当前失败看起来可以通过项目内代码或资源返工处理。',
+        reworkTasksMarkdown: needsHuman
+          ? ''
+          : `
+- [ ] T-REWORK-001 根据失败日志修复实现并重新运行快速检查 (priority: P0, status: rework)
+`,
+        needsHuman,
+        affectsGdd: false,
+        blockedTaskIds: [],
+        nextCommand: needsHuman ? 'game-team status' : 'game-team run --auto-fix',
+      };
+    }
   }
 }

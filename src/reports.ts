@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DocumentStore } from './document-store.js';
 import { ensureDir, projectArtifactsDir } from './paths.js';
-import type { AcceptanceReport } from './types.js';
+import type { AcceptanceReport, DiagnosisReport } from './types.js';
 
 export async function saveAcceptanceReport(
   report: AcceptanceReport,
@@ -31,5 +31,16 @@ ${report.manualChecks.map((item) => `  - ${item}`).join('\n')}
 `,
   );
 
+  return path;
+}
+
+export async function saveDiagnosisReport(report: DiagnosisReport): Promise<string> {
+  const dir = join(projectArtifactsDir(report.projectId), 'reports');
+  await ensureDir(dir);
+  const path = join(
+    dir,
+    `${new Date().toISOString().replace(/[:.]/g, '-')}-diagnosis.json`,
+  );
+  await writeFile(path, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   return path;
 }

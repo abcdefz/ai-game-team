@@ -2,6 +2,7 @@ import { exec } from 'node:child_process';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { isMockMode } from './config.js';
 import { ensureDir, projectArtifactsDir } from './paths.js';
 import type { BuildTarget, GameTeamConfig, ProjectState, ToolResult } from './types.js';
 
@@ -26,6 +27,12 @@ export class LocalTools {
 
     const rootScript = await packageScript(process.cwd(), 'typecheck');
     if (!rootScript) {
+      if (isMockMode()) {
+        return {
+          status: 'pass',
+          summary: 'typecheck: skipped in mock mode because no command is configured.',
+        };
+      }
       return {
         status: 'fail',
         summary: 'No typecheck command configured.',

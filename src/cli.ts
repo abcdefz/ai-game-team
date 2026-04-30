@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Orchestrator } from './orchestrator.js';
-import type { BuildTarget, CommandResult } from './types.js';
+import type { AutoRunUntil, BuildTarget, CommandResult } from './types.js';
 
 const orchestrator = new Orchestrator();
 
@@ -19,6 +19,20 @@ async function main(): Promise<void> {
     case 'status':
       printResult(await orchestrator.status());
       return;
+    case 'list':
+      printResult(await orchestrator.listProjects(args.includes('--archived')));
+      return;
+    case 'switch':
+      requireArg(args[0], 'Usage: game-team switch <project-id>');
+      printResult(await orchestrator.switchProject(args[0]));
+      return;
+    case 'archive':
+      requireArg(args[0], 'Usage: game-team archive <project-id>');
+      printResult(await orchestrator.archiveProject(args[0]));
+      return;
+    case 'config':
+      printResult(await orchestrator.projectConfig(readValueFlag(args, '--project')));
+      return;
     case 'choose': {
       requireArg(args[0], 'Usage: game-team choose <方案编号> --notes "<补充决策>"');
       const choice = Number.parseInt(args[0], 10);
@@ -31,6 +45,42 @@ async function main(): Promise<void> {
     case 'plan':
       printResult(await orchestrator.planTasks());
       return;
+    case 'run': {
+      const until = (readValueFlag(args, '--until') ?? 'test-build') as AutoRunUntil;
+      if (until !== 'needs-human' && until !== 'test-build') {
+        throw new Error('Usage: game-team run [--until needs-human|test-build]');
+      }
+      const target = (readValueFlag(args, '--target') ?? 'web') as BuildTarget;
+      if (target !== 'web' && target !== 'wechat') {
+        throw new Error('Usage: game-team run [--target web|wechat]');
+      }
+      const maxSteps = Number.parseInt(readValueFlag(args, '--max-steps') ?? '20', 10);
+      if (!Number.isFinite(maxSteps) || maxSteps < 1) {
+        throw new Error('--max-steps must be a positive number.');
+      }
+      const maxFixCycles = Number.parseInt(readValueFlag(args, '--max-fix-cycles') ?? '3', 10);
+      if (!Number.isFinite(maxFixCycles) || maxFixCycles < 0) {
+        throw new Error('--max-fix-cycles must be zero or a positive number.');
+      }
+      printResult(
+        await orchestrator.runAuto({
+          until,
+          target,
+          maxSteps,
+          autoFix: args.includes('--auto-fix'),
+          maxFixCycles,
+        }),
+      );
+      return;
+    }
+    case 'diagnose': {
+      const target = (readValueFlag(args, '--target') ?? 'web') as BuildTarget;
+      if (target !== 'web' && target !== 'wechat') {
+        throw new Error('Usage: game-team diagnose [--target web|wechat]');
+      }
+      printResult(await orchestrator.diagnoseFailure(target));
+      return;
+    }
     case 'implement':
       requireArg(args[0], 'Usage: game-team implement <任务编号>');
       printResult(await orchestrator.implementTask(args[0]));
@@ -56,8 +106,14 @@ function usage(): void {
   console.log(`Usage:
   game-team new "<一句话创意>"
   game-team status
+  game-team list [--archived]
+  game-team switch <project-id>
+  game-team archive <project-id>
+  game-team config [--project <project-id>]
   game-team choose <方案编号> --notes "<人的补充决策>"
   game-team plan
+  game-team run [--until needs-human|test-build] [--target web|wechat] [--max-steps 20] [--auto-fix] [--max-fix-cycles 3]
+  game-team diagnose [--target web|wechat]
   game-team implement <任务编号>
   game-team test-build <web|wechat>
   game-team review "<试玩反馈>"
@@ -84,6 +140,18 @@ function readRestFlag(args: string[], flag: string): string | undefined {
     throw new Error(`${flag} requires a value.`);
   }
   return values.join(' ');
+}
+
+function readValueFlag(args: string[], flag: string): string | undefined {
+  const index = args.indexOf(flag);
+  if (index === -1) {
+    return undefined;
+  }
+  const value = args[index + 1];
+  if (!value || value.startsWith('--')) {
+    throw new Error(`${flag} requires a value.`);
+  }
+  return value;
 }
 
 function printResult(result: CommandResult): void {

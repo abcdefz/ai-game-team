@@ -70,6 +70,23 @@ export const ReviewFeedbackOutput = z.object({
   nextCommand: z.string(),
 });
 
+export const DiagnoseFailureOutput = z.object({
+  category: z.enum([
+    'code',
+    'asset',
+    'test',
+    'build_config',
+    'environment',
+    'needs_human',
+  ]),
+  rootCause: z.string(),
+  reworkTasksMarkdown: z.string(),
+  needsHuman: z.boolean(),
+  affectsGdd: z.boolean(),
+  blockedTaskIds: z.array(z.string()),
+  nextCommand: z.string(),
+});
+
 export const TaskStatus = z.enum([
   'todo',
   'in-progress',

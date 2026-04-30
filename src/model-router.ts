@@ -13,6 +13,7 @@ const templateRoles: Record<TemplateName, ModelRole> = {
   'implement-task': 'executor',
   'test-build': 'tester',
   'review-feedback': 'reviewer',
+  'diagnose-failure': 'reviewer',
 };
 
 export class ModelRouter {

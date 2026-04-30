@@ -1,4 +1,5 @@
 export type BuildTarget = 'web' | 'wechat';
+export type AutoRunUntil = 'needs-human' | 'test-build';
 
 export type ProjectPhase =
   | 'idea'
@@ -6,6 +7,18 @@ export type ProjectPhase =
   | 'implementation'
   | 'testing'
   | 'accepted';
+
+export type TaskStatus =
+  | 'specified'
+  | 'todo'
+  | 'in_progress'
+  | 'dev_done'
+  | 'testing'
+  | 'test_done'
+  | 'pending_review'
+  | 'accepted'
+  | 'blocked'
+  | 'rework';
 
 export type ModelRole =
   | 'planner'
@@ -20,7 +33,8 @@ export type TemplateName =
   | 'plan-task'
   | 'implement-task'
   | 'test-build'
-  | 'review-feedback';
+  | 'review-feedback'
+  | 'diagnose-failure';
 
 export type ProjectState = {
   projectId: string;
@@ -36,6 +50,8 @@ export type ProjectState = {
   failureCounts?: Partial<Record<TemplateName, number>>;
   modelEscalations?: ModelEscalation[];
   recentReports?: string[];
+  archived?: boolean;
+  archivedAt?: string;
   updatedAt: string;
 };
 
@@ -69,6 +85,23 @@ export type TaskTemplateResult = {
   nextCommand?: string;
 };
 
+export type BoardTask = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority?: string;
+  notes?: string[];
+  reworkCount?: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TaskBoardData = {
+  projectId: string;
+  tasks: BoardTask[];
+  updatedAt: string;
+};
+
 export type FileChange = {
   path: string;
   content: string;
@@ -94,6 +127,28 @@ export type AcceptanceReport = {
   createdAt: string;
 };
 
+export type DiagnosisCategory =
+  | 'code'
+  | 'asset'
+  | 'test'
+  | 'build_config'
+  | 'environment'
+  | 'needs_human';
+
+export type DiagnosisReport = {
+  projectId: string;
+  target: BuildTarget;
+  status: 'actionable' | 'needs_human';
+  category: DiagnosisCategory;
+  rootCause: string;
+  blockedTaskIds: string[];
+  reworkTaskIds: string[];
+  needsHuman: boolean;
+  affectsGdd: boolean;
+  sourceReport?: string;
+  createdAt: string;
+};
+
 export type ModelEscalation = {
   template: TemplateName;
   fromRole: ModelRole;
@@ -104,4 +159,12 @@ export type ModelEscalation = {
 
 export type CommandResult = TaskTemplateResult & {
   phase?: ProjectPhase;
+};
+
+export type AutoRunOptions = {
+  until: AutoRunUntil;
+  target: BuildTarget;
+  maxSteps: number;
+  autoFix: boolean;
+  maxFixCycles: number;
 };

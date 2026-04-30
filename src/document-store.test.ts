@@ -32,3 +32,26 @@ test('DocumentStore.updateTaskStatus updates only the exact task id line', async
     process.chdir(originalCwd);
   }
 });
+
+test('DocumentStore.findNextTaskId returns the first unchecked non-blocked task', async () => {
+  const originalCwd = process.cwd();
+  const tempDir = await mkdtemp(join(tmpdir(), 'game-team-docs-'));
+
+  try {
+    process.chdir(tempDir);
+    const docs = new DocumentStore('demo');
+    await docs.writeDoc(
+      'TASKS.md',
+      `# Tasks
+
+- [ ] T-001 First task (priority: P0, status: done)
+- [ ] T-002 Second task (priority: P0, status: todo)
+- [x] T-003 Completed task (priority: P1, status: done)
+`,
+    );
+
+    assert.equal(await docs.findNextTaskId(), 'T-002');
+  } finally {
+    process.chdir(originalCwd);
+  }
+});
